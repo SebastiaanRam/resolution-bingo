@@ -1,0 +1,12 @@
+.git
+.github
+.devcontainer
+.env
+.env.*
+node_modules
+build
+.svelte-kit
+data
+*.db
+*.db-*
+docs
