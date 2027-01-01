@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm install
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t resolution-bingo:ci .
+      - name: Smoke test the container
+        run: |
+          docker run -d --name bingo -p 3000:3000 resolution-bingo:ci
+          for _ in $(seq 1 30); do
+            curl -fs localhost:3000/api/health && break
+            sleep 1
+          done
+          curl -fs localhost:3000/api/health || { docker logs bingo; exit 1; }
+          test "$(docker exec bingo id -u)" != "0"
+          test "$(docker exec bingo sqlite3 /data/bingo.db 'pragma journal_mode')" = "wal"
+          # Exit code 137 would mean it ignored SIGTERM and had to be killed.
+          docker stop -t 20 bingo
+          test "$(docker inspect -f '{{.State.ExitCode}}' bingo)" = "0"
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [checks, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
