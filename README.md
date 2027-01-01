@@ -65,7 +65,8 @@ app asks you to sign in, paste your invite link into it.
 - Two swaps per person. A swap or an adoption clears that square's logs.
 - A dropped-out player's open squares can be adopted. Their row earns no row reward.
 - Reminders go only to Active squares (at most two each): Thursday 18:00 if a habit is short of
-  this week's target, Sunday 19:00 after four quiet weeks (at most once every 28 days).
+  this week's target, Sunday 19:00 after four quiet weeks on a habit (at most once every 28 days).
+- Dropped-out players get no push notifications. They can still open the board and approve.
 
 ## Development
 

@@ -75,6 +75,10 @@ describe('4 quiet weeks check-in', () => {
     expect(inactivityNudges(players, [fresh], sunday)).toHaveLength(0);
   });
 
+  it('skips one-off squares, which have nothing to log', () => {
+    expect(inactivityNudges(players, [square({ type: 'one_off' })], sunday)).toEqual([]);
+  });
+
   it('is sent at most once every 28 days', () => {
     const s = square({ lastInactivityNudgeAt: '2027-03-14T18:00:00.000Z' });
     expect(inactivityNudges(players, [s], new Date('2027-04-04T17:00:00Z'))).toHaveLength(0);

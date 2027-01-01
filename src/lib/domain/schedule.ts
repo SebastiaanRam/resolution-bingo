@@ -48,7 +48,7 @@ export function thursdayNudges(
     .filter((n) => n.done < n.target);
 }
 
-/** Sunday evening: active squares quiet for 4 weeks, at most once per 28 days. */
+/** Sunday evening: active habits quiet for 4 weeks, at most once per 28 days. */
 export function inactivityNudges(
   players: RulePlayer[],
   squares: ScheduleSquare[],
@@ -56,6 +56,7 @@ export function inactivityNudges(
 ): Nudge[] {
   const quietFor = (iso: string) => daysBetween(new Date(iso), now) >= QUIET_DAYS;
   return activeOpenSquares(players, squares)
+    .filter((s) => s.type === 'habit')
     .filter((s) => {
       // Quiet time starts at the last log or at activation, whichever is later.
       const since = [s.activatedAt, ...s.logs.map((l) => l.loggedAt)]

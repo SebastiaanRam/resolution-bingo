@@ -1,7 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { sendNotification } from 'web-push';
 import type { Db } from './db/index.ts';
-import { pushSubscriptions } from './db/schema.ts';
+import { players, pushSubscriptions } from './db/schema.ts';
 import { GameError } from './errors.ts';
 import type { Notification } from './notifications.ts';
 
@@ -54,13 +54,24 @@ export function removeSubscription(db: Db, playerId: number, endpoint: unknown) 
     .run();
 }
 
+/** Every push goes through here. Dropped-out players never receive one. */
 export async function deliver(
   db: Db,
   notifications: Notification[],
   sender: Sender = defaultSender()
 ) {
   const configured = vapidConfig() !== null;
-  for (const { playerIds, ...message } of notifications) {
+  const dropped = new Set(
+    db
+      .select({ id: players.id })
+      .from(players)
+      .where(eq(players.droppedOut, true))
+      .all()
+      .map((p) => p.id)
+  );
+  for (const { playerIds: addressed, ...message } of notifications) {
+    const playerIds = addressed.filter((id) => !dropped.has(id));
+    if (!playerIds.length) continue;
     const payload = JSON.stringify(message);
     // Log the event even when nobody has subscribed yet, so development is observable.
     if (!configured) console.log(`[push disabled] to players ${playerIds.join(',')}: ${payload}`);
