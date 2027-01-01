@@ -1,5 +1,6 @@
+import { getTasks } from 'node-cron';
 import { describe, expect, it, vi } from 'vitest';
-import { runInactivityNudges, runThursdayNudges } from './cron.ts';
+import { runInactivityNudges, runThursdayNudges, startCron } from './cron.ts';
 import { logSquare, setActive } from './game.ts';
 import { saveSubscription } from './push.ts';
 import { player, seededDb, squareAt, week } from './testing.ts';
@@ -35,5 +36,14 @@ describe('scheduled jobs', () => {
     await runInactivityNudges(db, new Date('2027-02-14T18:00:00Z'), sender);
     expect(sent).toHaveLength(1);
     expect(squareAt(db, 0, 0).lastInactivityNudgeAt).toBe('2027-02-07T18:00:00.000Z');
+  });
+});
+
+describe('scheduler lifecycle', () => {
+  it('drops its timers on shutdown so the process can exit', () => {
+    startCron(seededDb());
+    expect(getTasks().size).toBe(2);
+    process.emit('sveltekit:shutdown' as 'exit', 0);
+    expect(getTasks().size).toBe(0);
   });
 });

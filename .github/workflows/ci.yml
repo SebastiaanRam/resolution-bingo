@@ -37,6 +37,9 @@ jobs:
           curl -fs localhost:3000/api/health || { docker logs bingo; exit 1; }
           test "$(docker exec bingo id -u)" != "0"
           test "$(docker exec bingo sqlite3 /data/bingo.db 'pragma journal_mode')" = "wal"
+          # Exit code 137 would mean it ignored SIGTERM and had to be killed.
+          docker stop -t 20 bingo
+          test "$(docker inspect -f '{{.State.ExitCode}}' bingo)" = "0"
 
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -61,6 +61,13 @@ export function startCron(db: Db) {
   const options = { timezone: TIME_ZONE, noOverlap: true };
   const run = (job: (db: Db, now: Date) => Promise<void>) => () =>
     job(db, new Date()).catch((error) => console.error('Scheduled job failed', error));
-  schedule('0 18 * * 4', run(runThursdayNudges), options);
-  schedule('0 19 * * 0', run(runInactivityNudges), options);
+  const tasks = [
+    schedule('0 18 * * 4', run(runThursdayNudges), options),
+    schedule('0 19 * * 0', run(runInactivityNudges), options)
+  ];
+  // adapter-node waits for the event loop to empty, and live cron timers would stop that.
+  process.once('sveltekit:shutdown', () => {
+    for (const task of tasks) task.destroy();
+    started = false;
+  });
 }
